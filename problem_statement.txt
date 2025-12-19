@@ -1,0 +1,494 @@
+Spike AI Builder Hackathon – Problem Statement 
+Objective
+Build a production-ready AI backend capable of answering natural-language questions about:
+Web Analytics (GA4)
+SEO Audits (Screaming Frog exports)
+The system must:
+Expose one HTTP POST API
+Use live data sources (no static exports as the primary source of truth)
+Support agent-based reasoning
+Be extensible to additional domains and agents
+Require no user-facing UI (not evaluated)
+
+
+Provided Assets
+Spike AI will be providing the following assets to participants. The documentation/instruction to setup for each of these assets can be found at the end of this document:
+LiteLLM access key along with documentation describing how to use it.
+A method to set up Google Analytics 4 (GA4) for participants.
+Google Sheets containing SEO data exported from Screaming Frog
+
+
+Core Architecture
+Required Components
+1) API Layer
+A single POST endpoint
+Accepts natural-language questions via JSON
+For GA4-related queries, a propertyId must be provided
+This is the only interface used for evaluation
+2) Orchestrator
+Central decision-making layer.
+Responsibilities:
+Intent detection
+Agent routing
+Task decomposition
+Response aggregation
+3) Agents
+Analytics Agent (Tier 1)
+Participants must:
+Create their own Google Analytics account and a GA4 property for development
+The GA4 property may contain no traffic / empty data (data volume is not evaluated)
+The agent must:
+Use the Google Analytics Data API (GA4) for all analytics queries
+Generate and include a valid credentials.json file at the project root
+Load GA4 credentials from credentials.json at runtime
+Accept a GA4 propertyId provided in the API request body
+Be property-agnostic and evaluator-safe
+Evaluation safety requirement:
+During evaluation, Spike AI will replace both credentials.json and the propertyId with evaluator-provided values
+The system must work without any code changes after replacement
+Participants are expected to consult official GA4 Data API documentation to understand:
+Available metrics and dimensions
+Valid combinations and constraints
+Date range handling and aggregation behavior
+Natural-language → GA4 Reporting Plan:
+Metrics
+Dimensions
+Date ranges
+Filters and ordering (if implied)
+Output requirements:
+Fetch live data and return structured results
+Handle empty/sparse datasets gracefully
+Provide clear natural-language explanations (and strict JSON when explicitly requested)
+SEO Agent (Tier 2)
+Live ingestion of Screaming Frog spreadsheet exports
+Supports:
+Filtering
+Grouping
+Aggregations
+Conditional logic
+Must handle schema changes safely
+
+Hackathon Tiers
+Tier 1 – Analytics Agent (Foundation)
+Goal: Build a production-ready Analytics Agent that queries GA4 using live APIs and natural-language reasoning.
+Requirements:
+Create a GA4 property for development (may have no traffic)
+Use GA4 Data API as the sole analytics source
+Load GA4 credentials from credentials.json at runtime
+Use a GA4 propertyId provided in the API request
+Natural-language inference of:
+Metrics
+Dimensions
+Date ranges
+Server-side validation of GA4 fields
+Time-series and aggregate reporting
+Clear natural-language explanations
+Example Query
+{
+  "propertyId": "123456789",
+  "query": "Give me a daily breakdown of page views, users, and sessions for the /pricing page over the last 14 days and summarize trends."
+}
+
+Tier 2 – SEO Agent (Intermediate)
+Goal: Analyze SEO audit data from Screaming Frog exports.
+Requirements:
+Live spreadsheet access
+Filtering and aggregation logic
+Structured JSON output when requested
+Example Query
+Which URLs do not use HTTPS and have title tags longer than 60 characters?
+
+Tier 3 – Multi-Agent System (Advanced)
+Goal: Build a fully autonomous multi-agent system with orchestration.
+Capabilities:
+Automatic intent detection
+Multi-agent routing
+Cross-agent data fusion
+Unified final response
+Example Query
+What are the top 10 pages by views in the last 14 days, and what are their corresponding title tags?
+
+
+API Contract (Fixed)
+Endpoint
+POST http://localhost:8080/query
+
+Request Body
+For GA4-only queries, propertyId is required.
+{
+  "propertyId": "<GA4_PROPERTY_ID>",
+  "query": "Natural language question"
+}
+
+For non-GA4 queries (e.g., SEO-only), propertyId may be omitted.
+{
+  "query": "Natural language question"
+}
+
+
+Sample Test Questions (Shareable)
+These participant-facing questions are shareable examples intended to clarify expectations. They do not guarantee exact evaluation prompts.
+✅ Tier 1 – Analytics Agent (GA4)
+Daily Metrics Breakdown
+Give me a daily breakdown of page views, users, and sessions for the /pricing page over the last 14 days. Summarize any noticeable trends.
+
+Traffic Source Analysis
+What are the top 5 traffic sources driving users to the pricing page in the last 30 days?
+
+Calculated Insight (LLM Reasoning)
+Calculate the average daily page views for the homepage over the last 30 days. Compare it to the previous 30-day period and explain whether traffic is increasing or decreasing.
+
+✅ Tier 2 – SEO Agent (Screaming Frog)
+Conditional Filtering
+Which URLs do not use HTTPS and have title tags longer than 60 characters?
+
+Indexability Overview
+Group all pages by indexability status and provide a count for each group with a brief explanation.
+
+Calculated SEO Insight (LLM Reasoning)
+Calculate the percentage of indexable pages on the site. Based on this number, assess whether the site’s technical SEO health is good, average, or poor.
+
+✅ Tier 3 – Multi-Agent System (Analytics + SEO)
+Analytics + SEO Fusion
+What are the top 10 pages by page views in the last K days, and what are their corresponding title tags?
+
+High Traffic, High Risk Pages
+Which pages are in the top 20% by views but have missing or duplicate meta descriptions? Explain the SEO risk.
+
+Cross-Agent JSON Output
+Return the top 5 pages by views along with their title tags and indexability status in JSON format.
+
+
+Execution Requirements (Strict)
+Application must bind only to port 8080
+A deploy.sh file must exist at the repository root
+A valid Google API credentials.json file must be present at the project root
+Used for GA4 authentication
+Will be replaced by evaluators during evaluation
+If a virtual environment is created during setup, it must be created at the repository root as .venv
+Evaluators will run:
+bash deploy.sh
+
+deploy.sh must:
+Install dependencies
+Perform initialization
+Start the server in the background
+Startup must complete within 7 minutes (teams are encouraged to use uv for faster Python installs)
+No manual intervention will be performed
+
+Evaluation Criteria
+Teams will be evaluated on:
+Correctness of answers
+Robustness and error handling
+Reasoning clarity
+System and agent design
+Production readiness
+Multi-domain extensibility
+
+Analytics Agent (GA4) – Evaluation Methodology
+The Analytics Agent (Tier 1) will be evaluated independently before any multi-agent orchestration is considered.
+Evaluation Inputs
+Evaluators will issue only API requests to:
+POST http://localhost:8080/query
+
+For GA4-related evaluations, requests will always include:
+{
+  "propertyId": "<GA4_PROPERTY_ID>",
+  "query": "Natural language analytics question"
+}
+
+The GA4 propertyId and credentials.json used during evaluation will be unknown to participants in advance.
+What Will Be Tested
+The Analytics Agent must demonstrate the ability to:
+Correctly interpret natural-language analytics questions, including:
+Metrics (e.g., users, sessions, page views)
+Dimensions (e.g., date, page path, country, device)
+Date ranges (e.g., last 7 days, previous month)
+Infer a valid GA4 reporting plan without explicit parameters
+Validate inferred metrics and dimensions against a safe allowlist before querying GA4
+Execute live GA4 Data API requests
+Handle edge cases gracefully, including:
+Empty result sets
+Low or zero traffic properties
+Partial data availability
+Return a clear, correct natural-language answer based on the GA4 response
+What Is Not Evaluated (Analytics Agent)
+Size or richness of GA4 data
+Manual configuration of metrics or dimensions
+Property-specific hardcoding
+Failure Conditions
+An Analytics Agent evaluation may be marked as failed if:
+The system crashes or errors during query execution
+GA4 credentials are hardcoded or improperly handled
+The agent cannot operate with a new, unseen propertyId
+The response does not reasonably address the user’s question
+Passing Criteria (Tier 1)
+A team is considered to have passed Tier 1 if:
+The system successfully answers multiple GA4 analytics questions using live data
+The agent works with evaluator-provided credentials and property IDs without code changes
+Responses demonstrate correct reasoning, even when GA4 returns no data
+
+Deliverables
+GitHub repository with clean, modular code
+Dependency and environment management
+deploy.sh script
+README.md (at project root) including:
+Architecture overview
+Setup instructions
+Data source integrations
+Assumptions and limitations
+Architecture diagram:
+System flow
+Agent interactions
+Orchestrator routing
+Assumptions & open questions document
+Demo (5–7 minutes):
+Live data pull
+Agent execution
+At least five test cases per tier built
+
+Async Support & Community Culture
+Spike AI Team Availability
+The Spike AI team will be available asynchronously on Discord to answer participant questions throughout the hackathon.
+Discord Channel: <link>
+Support is async-first, reflecting Spike AI’s distributed, multi–time-zone culture.
+Participants are encouraged to:
+Ask clarifying questions early
+Share assumptions and edge cases
+Discuss interpretation of requirements (not solutions)
+Use AI tools proactively to unblock themselves when exploring new tools or workflows
+⚠️ The Spike AI team will not review code or validate implementations in advance, but will help clarify requirements, constraints, and expectations.
+
+Summary
+This hackathon evaluates:
+Engineering excellence
+Agentic reasoning
+Production realism
+System design maturity
+Resourcefulness
+Participants are encouraged to explore creative approaches, make reasonable assumptions, and clearly document trade-offs.
+Good luck — and build responsibly.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Hackathon Assets:
+
+LiteLLM API 
+
+Welcome! You will receive a dedicated API key for your hackathon project via email. This key is routed through our LiteLLM proxy, giving you access to GenAI models.
+What is LiteLLM?
+LiteLLM is a lightweight library that simplifies access to various Large Language Models (LLMs) from different providers (like Google, OpenAI, Anthropic, etc.) through a single, unified API. We are using it as a proxy for several reasons:
+Simplified Access: You use one consistent API format, similar to OpenAI's, regardless of the underlying model provider.
+Budget Management: It allows us to manage and track individual budgets for each participant, ensuring fair usage during the hackathon.
+Essentially, you'll talk to our LiteLLM proxy, and it will handle routing your requests to the actual Google models.
+Your Credentials
+You will receive your unique API Key via email.
+Base URL: http://3.110.18.218 (Do not use googleapis.com or other direct provider URLs)
+API Key: sk-... (The key you received in your email)
+Quick Test: Verify Your Key!
+Before you start building, quickly verify your key is working with this curl command:
+
+curl --location 'http://3.110.18.218/chat/completions' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer sk-YOUR-KEY-HERE' \
+--data '{ "model": "gemini-1.5-flash", 
+    "messages": [
+        {"role": "user", "content": "Say hello!"}
+    ]
+}'
+Replace sk-YOUR-KEY-HERE with your actual key. If successful, you should see a "hello" response!
+
+How to Use the API
+Your API key grants you access to specific Google models. You can interact with these models either through popular LLM libraries (like the OpenAI Python/Node.js SDKs) or by making direct HTTP requests.
+Available Models
+The following Google models are available for use in this hackathon:
+gemini-2.5-flash
+gemini-3-pro-preview
+gemini-2.5-pro
+
+Option 1: Using OpenAI-Compatible Libraries (Recommended)
+Many LLM client libraries are compatible with LiteLLM. You simply need to point their base_url to our proxy and use your provided API key.
+Python Example (using openai library)
+
+from openai import OpenAI
+
+client = OpenAI(
+    api_key="sk-...",              Your provided key
+    base_url="http://3.110.18.218"  Our LiteLLM Proxy URL
+)
+
+response = client.chat.completions.create(
+    model="gemini-1.5-pro",  Example: Replace with available Google models
+    messages=[
+        {"role": "user", "content": "Hello, how are you?"}
+    ]
+)
+
+print(response.choices[0].message.content)
+Node.js Example
+
+import OpenAI from "openai";
+
+const openai = new OpenAI({
+  apiKey: "sk-...",              Your provided key
+  baseURL: "http://3.110.18.218"  Our LiteLLM Proxy URL
+});
+
+async function main() {
+  const completion = await openai.chat.completions.create({
+    messages: [{ role: "user", content: "Hello!" }],
+    model: "gemini-1.5-flash",  Example: Replace with available Google models
+  });
+
+  console.log(completion.choices[0].message.content);
+}
+
+main();
+Option 2: Making Direct HTTP Requests (via curl)
+You can also interact directly with the LiteLLM proxy using curl or any HTTP client in your preferred language.
+
+curl --location 'http://3.110.18.218/chat/completions' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer sk-YOUR-KEY-HERE' \
+--data 
+{
+    "model": "gemini-1.5-pro",
+    "messages": [
+        {"role": "user", "content": "Tell me a fun fact about hackathons."}
+    ]
+}
+
+Budget & Limits
+Budget: Each key is allocated a hard limit of $100 USD.
+Duration: The key is valid only for the duration of the hackathon.
+Usage: Once you hit the $100 limit, your requests will be rejected with an error. Please manage your testing and usage wisely.
+
+Handling Rate Limits (429 Errors)
+Since many participants are accessing the models simultaneously, you might encounter a 429 Too Many Requests error. This often means the underlying provider (Google) is temporarily busy or you are hitting a concurrency limit.
+Do not panic. This is normal. You should implement Exponential Backoff to handle this gracefully.
+What is Exponential Backoff?
+Instead of retrying immediately (which will just fail again), wait for a short time, then retry. If it fails again, wait twice as long, and so on. This prevents you from overwhelming the API and increases the chance of your request succeeding on a retry.
+Simple Python Logic:
+
+import time
+
+from openai import APIError
+
+max_retries = 5
+
+base_delay = 1  seconds
+
+for attempt in range(max_retries):
+    try:
+         Make your API call here
+         Example: response = client.chat.completions.create(...)
+        print(f"API call successful after {attempt + 1} attempts.")
+        break
+    except APIError as e:
+        if e.status_code == 429:
+            wait_time = base_delay * (2 ** attempt)  1s, 2s, 4s, 8s, 16s...
+            print(f"Rate limited (429). Retrying in {wait_time} seconds (attempt {attempt + 1}/{max_retries})...")
+            time.sleep(wait_time)
+        else:
+            print(f"API Error (Status: {e.status_code}): {e.message}")
+            raise e
+    except Exception as e:
+        print(f"An unexpected error occurred: {e}")
+        raise e
+
+else:
+    print("Failed to make API call after multiple retries due to rate limiting.")
+
+Check Your Usage
+You can check how much of your budget you have consumed at any time using this curl command:
+
+curl --location 'http://3.110.18.218/key/info' \
+--header 'Authorization: Bearer sk-YOUR-KEY-HERE'
+Response Example:
+{
+    "key": "sk-...",
+    "max_budget": 100,
+    "spend": 12.50,  <-- This is what you have used so far
+    "expires_at": "2025-12-20T..."
+}
+
+Need Help?
+If you have any questions, encounter issues, or need further assistance, please reach out to us on our dedicated Discord support channel. We're here to help!
+
+
+
+
+
+
+
+
+GA4 Setup Steps (for Property ID and credentials.json):
+
+Create account on google cloud console: https://console.cloud.google.com/ 
+Create project
+Go to the project
+From the search console  go to “IAM and admin” > Service accounts
+Create service account
+Give it a name >> Done
+Copy the email id
+Click on the service account >> “Keys” >> “Add key” >> “Create new key” 
+Now keep this .json file as you will use this to connect to the google analytics to fetch data
+From the search console > “APIs & Services” > “Enable APIs and services”
+Search and Enable: “Google Analytics Admin API” , “Google Analytics API” and “Google Analytics Data API”
+Create account on google analytics : https://marketingplatform.google.com/about/analytics/
+On account creation enter account name (whatever you prefer)
+On property creation, enter property name (as per your choice)
+Select region, price 
+On business details
+Select category (anything as per your choice or relevancy)
+Business size (small ofc)
+On business objective
+Choose anything (View user engagement & retention)
+Then create, after choosing the region again(india ofc)
+On data collection >> “Skip for now”
+Go to Home >> Settings (Bottom left :-) )
+In “Account settings” >> “Account” >> “Account access management” >> click on “+”
+“Add users”
+Paste the mail id copied on Step “1.f”
+Give whatever access you want or leave as it is 
+Create 
+Go Back to the “Settings” >> “Properties”>”Property Details” 
+Copy “Property Id”, use this to fetch the GA4 data for this account 
+
+
+
+
+
+
+
+
+
+Screaming Frog Data from Google Sheets
+
+
+Please find the Google Sheet Link below which is to be used for any Data relevant to Tier 2, the SEO Agent:
+ 
+https://docs.google.com/spreadsheets/d/1zzf4ax_H2WiTBVrJigGjF2Q3Yz-qy2qMCbAMKvl6VEE/edit?gid=1438203274#gid=1438203274
+
+
+
